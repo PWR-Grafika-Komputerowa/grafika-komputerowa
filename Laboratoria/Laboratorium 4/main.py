@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import sys
+import math
 
 from glfw.GLFW import *
 
@@ -7,18 +8,25 @@ from OpenGL.GL import *
 from OpenGL.GLU import *
 
 
+ZADANIE = 4.0
+
 viewer = [0.0, 0.0, 10.0]
 
-theta = 0.0
+theta = 90.0 if ZADANIE == 4.0 else 0.0
+phi = 0.0
+scale = 1.0
+R = 10.0
 pix2angle = 1.0
 
 left_mouse_button_pressed = 0
+right_mouse_button_pressed = 0
 mouse_x_pos_old = 0
+mouse_y_pos_old = 0
 delta_x = 0
+delta_y = 0
 
 
 def startup():
-    update_viewport(None, 400, 400)
     glClearColor(0.0, 0.0, 0.0, 1.0)
     glEnable(GL_DEPTH_TEST)
 
@@ -81,20 +89,41 @@ def example_object():
 
 
 def render(time):
-    global theta
+    global theta, phi, scale, R, delta_x, delta_y
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glLoadIdentity()
 
-    gluLookAt(viewer[0], viewer[1], viewer[2],
-              0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
-
     if left_mouse_button_pressed:
         theta += delta_x * pix2angle
+        phi += delta_y * pix2angle
 
-    glRotatef(theta, 0.0, 1.0, 0.0)
+    if right_mouse_button_pressed:
+        if ZADANIE == 3.5:
+            scale = max(0.1, scale + delta_y * 0.01)
+        if ZADANIE == 4.0:
+            R = max(1.0, R + delta_y * 0.05)
+
+    delta_x = 0
+    delta_y = 0
+
+    if ZADANIE == 4.0:
+        xeye = R * math.cos(math.radians(theta)) * math.cos(math.radians(phi))
+        yeye = R * math.sin(math.radians(phi))
+        zeye = R * math.sin(math.radians(theta)) * math.cos(math.radians(phi))
+        gluLookAt(xeye, yeye, zeye,
+                  0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+    else:
+        gluLookAt(viewer[0], viewer[1], viewer[2],
+                  0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+        glRotatef(theta, 0.0, 1.0, 0.0)
+        glRotatef(phi, 1.0, 0.0, 0.0)
+
+        if ZADANIE == 3.5:
+            glScalef(scale, scale, scale)
 
     axes()
+
     example_object()
 
     glFlush()
@@ -102,7 +131,7 @@ def render(time):
 
 def update_viewport(window, width, height):
     global pix2angle
-    pix2angle = 360.0 / width
+    pix2angle = 360.0 / max(width, 1)
 
     glMatrixMode(GL_PROJECTION)
     glLoadIdentity()
@@ -124,27 +153,28 @@ def keyboard_key_callback(window, key, scancode, action, mods):
 
 
 def mouse_motion_callback(window, x_pos, y_pos):
-    global delta_x
-    global mouse_x_pos_old
+    global delta_x, delta_y, mouse_x_pos_old, mouse_y_pos_old
 
     delta_x = x_pos - mouse_x_pos_old
+    delta_y = y_pos - mouse_y_pos_old
     mouse_x_pos_old = x_pos
+    mouse_y_pos_old = y_pos
 
 
 def mouse_button_callback(window, button, action, mods):
-    global left_mouse_button_pressed
+    global left_mouse_button_pressed, right_mouse_button_pressed
 
-    if button == GLFW_MOUSE_BUTTON_LEFT and action == GLFW_PRESS:
-        left_mouse_button_pressed = 1
-    else:
-        left_mouse_button_pressed = 0
+    if button == GLFW_MOUSE_BUTTON_LEFT:
+        left_mouse_button_pressed = (action == GLFW_PRESS)
+    if button == GLFW_MOUSE_BUTTON_RIGHT:
+        right_mouse_button_pressed = (action == GLFW_PRESS)
 
 
 def main():
     if not glfwInit():
         sys.exit(-1)
 
-    window = glfwCreateWindow(400, 400, __file__, None, None)
+    window = glfwCreateWindow(400, 400, "Lab4", None, None)
     if not window:
         glfwTerminate()
         sys.exit(-1)
@@ -157,6 +187,9 @@ def main():
     glfwSwapInterval(1)
 
     startup()
+    width, height = glfwGetFramebufferSize(window)
+    update_viewport(window, width, height)
+
     while not glfwWindowShouldClose(window):
         render(glfwGetTime())
         glfwSwapBuffers(window)
