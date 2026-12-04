@@ -1,40 +1,23 @@
 import sys
-from glfw.GLFW import *
 
+from glfw.GLFW import *
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
-
 viewer = [0.0, 0.0, 10.0]
 
-theta = 0.0
-pix2angle = 1.0
+theta = 0.0          # obrót wokół osi Y (lewo-prawo) 
+phi = 0.0            # obrót wokół osi X (góra-dół)  
+
+pix2angle_x = 1.0
+pix2angle_y = 1.0
+
 left_mouse_button_pressed = 0
+
 mouse_x_pos_old = 0
+mouse_y_pos_old = 0
 delta_x = 0
-
-mat_ambient = [1.0, 1.0, 1.0, 1.0]
-mat_diffuse = [1.0, 1.0, 1.0, 1.0]
-mat_specular = [1.0, 1.0, 1.0, 1.0]
-mat_shininess = 20.0
-
-light0_ambient  = [0.1, 0.1, 0.0, 1.0]
-light0_diffuse  = [0.8, 0.8, 0.0, 1.0]
-light0_specular = [1.0, 1.0, 1.0, 1.0]
-light0_position = [0.0, 0.0, 10.0, 1.0]
-
-att0_constant = 1.0
-att0_linear = 0.05
-att0_quadratic = 0.001
-
-light1_ambient  = [0.0, 0.0, 0.1, 1.0]
-light1_diffuse  = [0.0, 0.0, 0.8, 1.0]
-light1_specular = [1.0, 1.0, 1.0, 1.0]
-light1_position = [-10.0, 5.0, 0.0, 1.0]
-
-att1_constant = 1.0
-att1_linear = 0.03
-att1_quadratic = 0.001
+delta_y = 0
 
 
 def startup():
@@ -42,43 +25,68 @@ def startup():
     glClearColor(0.0, 0.0, 0.0, 1.0)
     glEnable(GL_DEPTH_TEST)
 
-    glMaterialfv(GL_FRONT, GL_AMBIENT, mat_ambient)
-    glMaterialfv(GL_FRONT, GL_DIFFUSE, mat_diffuse)
-    glMaterialfv(GL_FRONT, GL_SPECULAR, mat_specular)
-    glMaterialf(GL_FRONT, GL_SHININESS, mat_shininess)
-
-    # światło 0
-    glLightfv(GL_LIGHT0, GL_AMBIENT, light0_ambient)
-    glLightfv(GL_LIGHT0, GL_DIFFUSE, light0_diffuse)
-    glLightfv(GL_LIGHT0, GL_SPECULAR, light0_specular)
-    glLightfv(GL_LIGHT0, GL_POSITION, light0_position)
-
-    glLightf(GL_LIGHT0, GL_CONSTANT_ATTENUATION, att0_constant)
-    glLightf(GL_LIGHT0, GL_LINEAR_ATTENUATION, att0_linear)
-    glLightf(GL_LIGHT0, GL_QUADRATIC_ATTENUATION, att0_quadratic)
-
-    # światło 1 (drugie źródło)
-    glLightfv(GL_LIGHT1, GL_AMBIENT, light1_ambient)
-    glLightfv(GL_LIGHT1, GL_DIFFUSE, light1_diffuse)
-    glLightfv(GL_LIGHT1, GL_SPECULAR, light1_specular)
-    glLightfv(GL_LIGHT1, GL_POSITION, light1_position)
-
-    glLightf(GL_LIGHT1, GL_CONSTANT_ATTENUATION, att1_constant)
-    glLightf(GL_LIGHT1, GL_LINEAR_ATTENUATION, att1_linear)
-    glLightf(GL_LIGHT1, GL_QUADRATIC_ATTENUATION, att1_quadratic)
-
-    glShadeModel(GL_SMOOTH)
-    glEnable(GL_LIGHTING)
-    glEnable(GL_LIGHT0)
-    glEnable(GL_LIGHT1)
-
 
 def shutdown():
     pass
 
 
+def axes():
+    glBegin(GL_LINES)
+
+    glColor3f(1.0, 0.0, 0.0)
+    glVertex3f(-5.0, 0.0, 0.0)
+    glVertex3f(5.0, 0.0, 0.0)
+
+    glColor3f(0.0, 1.0, 0.0)
+    glVertex3f(0.0, -5.0, 0.0)
+    glVertex3f(0.0, 5.0, 0.0)
+
+    glColor3f(0.0, 0.0, 1.0)
+    glVertex3f(0.0, 0.0, -5.0)
+    glVertex3f(0.0, 0.0, 5.0)
+
+    glEnd()
+
+
+def example_object():
+    glColor3f(1.0, 1.0, 1.0)
+
+    quadric = gluNewQuadric()
+    gluQuadricDrawStyle(quadric, GLU_LINE)
+
+    glRotatef(90, 1.0, 0.0, 0.0)
+    glRotatef(-90, 0.0, 1.0, 0.0)
+
+    gluSphere(quadric, 1.5, 10, 10)
+
+    glTranslatef(0.0, 0.0, 1.1)
+    gluCylinder(quadric, 1.0, 1.5, 1.5, 10, 5)
+    glTranslatef(0.0, 0.0, -1.1)
+
+    glTranslatef(0.0, 0.0, -2.6)
+    gluCylinder(quadric, 0.0, 1.0, 1.5, 10, 5)
+    glTranslatef(0.0, 0.0, 2.6)
+
+    glRotatef(90, 1.0, 0.0, 1.0)
+    glTranslatef(0.0, 0.0, 1.5)
+    gluCylinder(quadric, 0.1, 0.0, 1.0, 5, 5)
+    glTranslatef(0.0, 0.0, -1.5)
+    glRotatef(-90, 1.0, 0.0, 1.0)
+
+    glRotatef(-90, 1.0, 0.0, 1.0)
+    glTranslatef(0.0, 0.0, 1.5)
+    gluCylinder(quadric, 0.1, 0.0, 1.0, 5, 5)
+    glTranslatef(0.0, 0.0, -1.5)
+    glRotatef(90, 1.0, 0.0, 1.0)
+
+    glRotatef(90, 0.0, 1.0, 0.0)
+    glRotatef(-90, 1.0, 0.0, 0.0)
+
+    gluDeleteQuadric(quadric)
+
+
 def render(time):
-    global theta
+    global theta, phi
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glLoadIdentity()
@@ -87,22 +95,25 @@ def render(time):
               0.0, 0.0, 0.0,
               0.0, 1.0, 0.0)
 
+    # lewy przycisk = obrót obiektu (Y + X)
     if left_mouse_button_pressed:
-        theta += delta_x * pix2angle
+        theta += delta_x * pix2angle_x   # lewo-prawo
+        phi   += delta_y * pix2angle_y   # góra-dół
 
     glRotatef(theta, 0.0, 1.0, 0.0)
+    glRotatef(phi,   1.0, 0.0, 0.0)
 
-    quadric = gluNewQuadric()
-    gluQuadricDrawStyle(quadric, GLU_FILL)
-    gluSphere(quadric, 3.0, 20, 20)
-    gluDeleteQuadric(quadric)
+    axes()
+    example_object()
 
     glFlush()
 
 
 def update_viewport(window, width, height):
-    global pix2angle
-    pix2angle = 360.0 / width if width > 0 else 1.0
+    global pix2angle_x, pix2angle_y
+
+    pix2angle_x = 360.0 / width if width > 0 else 1.0
+    pix2angle_y = 360.0 / height if height > 0 else 1.0
 
     glMatrixMode(GL_PROJECTION)
     glLoadIdentity()
@@ -123,13 +134,19 @@ def keyboard_key_callback(window, key, scancode, action, mods):
 
 
 def mouse_motion_callback(window, x_pos, y_pos):
-    global delta_x, mouse_x_pos_old
+    global delta_x, delta_y
+    global mouse_x_pos_old, mouse_y_pos_old
+
     delta_x = x_pos - mouse_x_pos_old
+    delta_y = y_pos - mouse_y_pos_old
+
     mouse_x_pos_old = x_pos
+    mouse_y_pos_old = y_pos
 
 
 def mouse_button_callback(window, button, action, mods):
     global left_mouse_button_pressed
+
     if button == GLFW_MOUSE_BUTTON_LEFT and action == GLFW_PRESS:
         left_mouse_button_pressed = 1
     elif button == GLFW_MOUSE_BUTTON_LEFT and action == GLFW_RELEASE:
