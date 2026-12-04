@@ -1,15 +1,14 @@
-
 import sys
 from glfw.GLFW import *
+
 from OpenGL.GL import *
 from OpenGL.GLU import *
-from PIL import Image
+
 
 viewer = [0.0, 0.0, 10.0]
 
 theta = 0.0
 pix2angle = 1.0
-
 left_mouse_button_pressed = 0
 mouse_x_pos_old = 0
 delta_x = 0
@@ -19,39 +18,26 @@ mat_diffuse = [1.0, 1.0, 1.0, 1.0]
 mat_specular = [1.0, 1.0, 1.0, 1.0]
 mat_shininess = 20.0
 
-light_ambient = [0.1, 0.1, 0.0, 1.0]
-light_diffuse = [0.8, 0.8, 0.0, 1.0]
-light_specular = [1.0, 1.0, 1.0, 1.0]
-light_position = [0.0, 0.0, 10.0, 1.0]
+light0_ambient  = [0.1, 0.1, 0.0, 1.0]
+light0_diffuse  = [0.8, 0.8, 0.0, 1.0]
+light0_specular = [1.0, 1.0, 1.0, 1.0]
+light0_position = [0.0, 0.0, 10.0, 1.0]
 
-att_constant = 1.0
-att_linear = 0.05
-att_quadratic = 0.001
+att0_constant = 1.0
+att0_linear = 0.05
+att0_quadratic = 0.001
 
-texture_id = 0
+light1_ambient  = [0.0, 0.0, 0.1, 1.0]
+light1_diffuse  = [0.0, 0.0, 0.8, 1.0]
+light1_specular = [1.0, 1.0, 1.0, 1.0]
+light1_position = [-10.0, 5.0, 0.0, 1.0]
 
-
-def load_texture(path: str) -> int:
-    image = Image.open(path).convert("RGB")
-    w, h = image.size
-    data = image.tobytes("raw", "RGB", 0, -1)
-
-    tex = glGenTextures(1)
-    glBindTexture(GL_TEXTURE_2D, tex)
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP)
-
-    glTexImage2D(GL_TEXTURE_2D, 0, 3, w, h, 0, GL_RGB, GL_UNSIGNED_BYTE, data)
-    return tex
+att1_constant = 1.0
+att1_linear = 0.03
+att1_quadratic = 0.001
 
 
 def startup():
-    global texture_id
-
     update_viewport(None, 400, 400)
     glClearColor(0.0, 0.0, 0.0, 1.0)
     glEnable(GL_DEPTH_TEST)
@@ -61,28 +47,30 @@ def startup():
     glMaterialfv(GL_FRONT, GL_SPECULAR, mat_specular)
     glMaterialf(GL_FRONT, GL_SHININESS, mat_shininess)
 
-    glLightfv(GL_LIGHT0, GL_AMBIENT, light_ambient)
-    glLightfv(GL_LIGHT0, GL_DIFFUSE, light_diffuse)
-    glLightfv(GL_LIGHT0, GL_SPECULAR, light_specular)
-    glLightfv(GL_LIGHT0, GL_POSITION, light_position)
+    # światło 0
+    glLightfv(GL_LIGHT0, GL_AMBIENT, light0_ambient)
+    glLightfv(GL_LIGHT0, GL_DIFFUSE, light0_diffuse)
+    glLightfv(GL_LIGHT0, GL_SPECULAR, light0_specular)
+    glLightfv(GL_LIGHT0, GL_POSITION, light0_position)
 
-    glLightf(GL_LIGHT0, GL_CONSTANT_ATTENUATION, att_constant)
-    glLightf(GL_LIGHT0, GL_LINEAR_ATTENUATION, att_linear)
-    glLightf(GL_LIGHT0, GL_QUADRATIC_ATTENUATION, att_quadratic)
+    glLightf(GL_LIGHT0, GL_CONSTANT_ATTENUATION, att0_constant)
+    glLightf(GL_LIGHT0, GL_LINEAR_ATTENUATION, att0_linear)
+    glLightf(GL_LIGHT0, GL_QUADRATIC_ATTENUATION, att0_quadratic)
+
+    # światło 1 (drugie źródło)
+    glLightfv(GL_LIGHT1, GL_AMBIENT, light1_ambient)
+    glLightfv(GL_LIGHT1, GL_DIFFUSE, light1_diffuse)
+    glLightfv(GL_LIGHT1, GL_SPECULAR, light1_specular)
+    glLightfv(GL_LIGHT1, GL_POSITION, light1_position)
+
+    glLightf(GL_LIGHT1, GL_CONSTANT_ATTENUATION, att1_constant)
+    glLightf(GL_LIGHT1, GL_LINEAR_ATTENUATION, att1_linear)
+    glLightf(GL_LIGHT1, GL_QUADRATIC_ATTENUATION, att1_quadratic)
 
     glShadeModel(GL_SMOOTH)
     glEnable(GL_LIGHTING)
     glEnable(GL_LIGHT0)
-
-
-    glEnable(GL_TEXTURE_2D)
-    glEnable(GL_CULL_FACE)          
-    glCullFace(GL_BACK)             
-    glFrontFace(GL_CCW)             
-
-    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
-
-    texture_id = load_texture("231.png")
+    glEnable(GL_LIGHT1)
 
 
 def shutdown():
@@ -104,14 +92,10 @@ def render(time):
 
     glRotatef(theta, 0.0, 1.0, 0.0)
 
-    glBindTexture(GL_TEXTURE_2D, texture_id)
-
-    glBegin(GL_QUADS)
-    glTexCoord2f(0.0, 0.0); glVertex3f(-5.0, -5.0, 0.0)  
-    glTexCoord2f(1.0, 0.0); glVertex3f( 5.0, -5.0, 0.0)  
-    glTexCoord2f(1.0, 1.0); glVertex3f( 5.0,  5.0, 0.0)  
-    glTexCoord2f(0.0, 1.0); glVertex3f(-5.0,  5.0, 0.0)  
-    glEnd()
+    quadric = gluNewQuadric()
+    gluQuadricDrawStyle(quadric, GLU_FILL)
+    gluSphere(quadric, 3.0, 20, 20)
+    gluDeleteQuadric(quadric)
 
     glFlush()
 
