@@ -1,29 +1,43 @@
+#!/usr/bin/env python3
 import sys
+import math
 
 from glfw.GLFW import *
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
-viewer = [0.0, 0.0, 10.0]
+N = 100
 
-theta = 0.0          # obrót wokół osi Y (lewo-prawo)
-phi = 0.0            # obrót wokół osi X (góra-dół)  
+tab = [[[0] * 3 for i in range(N)] for j in range(N)]
 
-pix2angle_x = 1.0
-pix2angle_y = 1.0
+u_tab = [i / (N - 1) for i in range(N)]
+v_tab = [j / (N - 1) for j in range(N)]
 
-left_mouse_button_pressed = 0
 
-mouse_x_pos_old = 0
-mouse_y_pos_old = 0
-delta_x = 0
-delta_y = 0
+def policz_jajko():
+    for i in range(N):
+        u = u_tab[i]
+
+        fu = -90*u**5 + 225*u**4 - 270*u**3 + 180*u**2 - 45*u
+        y  = 160*u**4 - 320*u**3 + 160*u**2 - 5
+
+        for j in range(N):
+            v = v_tab[j]
+
+            # pelny obrot 
+            x = fu * math.cos(2 * math.pi * v)
+            z = fu * math.sin(2 * math.pi * v)
+
+            tab[i][j][0] = x
+            tab[i][j][1] = y
+            tab[i][j][2] = z
 
 
 def startup():
     update_viewport(None, 400, 400)
     glClearColor(0.0, 0.0, 0.0, 1.0)
     glEnable(GL_DEPTH_TEST)
+    policz_jajko()
 
 
 def shutdown():
@@ -48,109 +62,40 @@ def axes():
     glEnd()
 
 
-def example_object():
-    glColor3f(1.0, 1.0, 1.0)
-
-    quadric = gluNewQuadric()
-    gluQuadricDrawStyle(quadric, GLU_LINE)
-
-    glRotatef(90, 1.0, 0.0, 0.0)
-    glRotatef(-90, 0.0, 1.0, 0.0)
-
-    gluSphere(quadric, 1.5, 10, 10)
-
-    glTranslatef(0.0, 0.0, 1.1)
-    gluCylinder(quadric, 1.0, 1.5, 1.5, 10, 5)
-    glTranslatef(0.0, 0.0, -1.1)
-
-    glTranslatef(0.0, 0.0, -2.6)
-    gluCylinder(quadric, 0.0, 1.0, 1.5, 10, 5)
-    glTranslatef(0.0, 0.0, 2.6)
-
-    glRotatef(90, 1.0, 0.0, 1.0)
-    glTranslatef(0.0, 0.0, 1.5)
-    gluCylinder(quadric, 0.1, 0.0, 1.0, 5, 5)
-    glTranslatef(0.0, 0.0, -1.5)
-    glRotatef(-90, 1.0, 0.0, 1.0)
-
-    glRotatef(-90, 1.0, 0.0, 1.0)
-    glTranslatef(0.0, 0.0, 1.5)
-    gluCylinder(quadric, 0.1, 0.0, 1.0, 5, 5)
-    glTranslatef(0.0, 0.0, -1.5)
-    glRotatef(90, 1.0, 0.0, 1.0)
-
-    glRotatef(90, 0.0, 1.0, 0.0)
-    glRotatef(-90, 1.0, 0.0, 0.0)
-
-    gluDeleteQuadric(quadric)
-
-
 def render(time):
-    global theta, phi
-
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glLoadIdentity()
 
-    gluLookAt(viewer[0], viewer[1], viewer[2],
-              0.0, 0.0, 0.0,
-              0.0, 1.0, 0.0)
-
-    # lewy przycisk = obrót obiektu (Y + X)
-    if left_mouse_button_pressed:
-        theta += delta_x * pix2angle_x   # lewo-prawo
-        phi   += delta_y * pix2angle_y   # góra-dół
-
-    glRotatef(theta, 0.0, 1.0, 0.0)
-    glRotatef(phi,   1.0, 0.0, 0.0)
-
     axes()
-    example_object()
+
+    glBegin(GL_POINTS)
+    for i in range(N):
+        for j in range(N):
+            glVertex3fv(tab[i][j])
+
+    glEnd()
 
     glFlush()
 
 
 def update_viewport(window, width, height):
-    global pix2angle_x, pix2angle_y
-
-    pix2angle_x = 360.0 / width if width > 0 else 1.0
-    pix2angle_y = 360.0 / height if height > 0 else 1.0
+    if width == 0:
+        width = 1
+    if height == 0:
+        height = 1
+    aspect_ratio = width / height
 
     glMatrixMode(GL_PROJECTION)
+    glViewport(0, 0, width, height)
     glLoadIdentity()
-    gluPerspective(70, 1.0, 0.1, 300.0)
 
     if width <= height:
-        glViewport(0, int((height - width) / 2), width, width)
+        glOrtho(-7.5, 7.5, -7.5 / aspect_ratio, 7.5 / aspect_ratio, 7.5, -7.5)
     else:
-        glViewport(int((width - height) / 2), 0, height, height)
+        glOrtho(-7.5 * aspect_ratio, 7.5 * aspect_ratio, -7.5, 7.5, 7.5, -7.5)
 
     glMatrixMode(GL_MODELVIEW)
     glLoadIdentity()
-
-
-def keyboard_key_callback(window, key, scancode, action, mods):
-    if key == GLFW_KEY_ESCAPE and action == GLFW_PRESS:
-        glfwSetWindowShouldClose(window, GLFW_TRUE)
-
-
-def mouse_motion_callback(window, x_pos, y_pos):
-    global delta_x, delta_y
-    global mouse_x_pos_old, mouse_y_pos_old
-
-    delta_x = x_pos - mouse_x_pos_old
-    delta_y = y_pos - mouse_y_pos_old
-
-    mouse_x_pos_old = x_pos
-    mouse_y_pos_old = y_pos
-
-
-def mouse_button_callback(window, button, action, mods):
-    global left_mouse_button_pressed
-
-    if button == GLFW_MOUSE_BUTTON_LEFT and action == GLFW_PRESS:
-        left_mouse_button_pressed = 1
-    elif button == GLFW_MOUSE_BUTTON_LEFT and action == GLFW_RELEASE:
-        left_mouse_button_pressed = 0
 
 
 def main():
@@ -164,9 +109,6 @@ def main():
 
     glfwMakeContextCurrent(window)
     glfwSetFramebufferSizeCallback(window, update_viewport)
-    glfwSetKeyCallback(window, keyboard_key_callback)
-    glfwSetCursorPosCallback(window, mouse_motion_callback)
-    glfwSetMouseButtonCallback(window, mouse_button_callback)
     glfwSwapInterval(1)
 
     startup()
