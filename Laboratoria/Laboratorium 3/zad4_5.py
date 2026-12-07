@@ -9,7 +9,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import *
 
 # Liczba próbek (gęstość siatki punktów)
-N = 40
+N = 41
 
 # Deklaracja tablicy wierzchołków o wymiarach N x N x 3
 tab = [[[0.0] * 3 for _ in range(N)] for _ in range(N)]
@@ -38,10 +38,13 @@ def calculate_egg_vertices():
         # Wierzchołki dla v = 1 (j = N - 1) pokrywają się przestrzennie z v = 0 (j = 0) dla (N - 1 - i)
         colors[i][N - 1] = colors[N - 1 - i][0]
 
-    # Ujednolicenie kolorów na biegunach (u = 0 i u = 1), gdzie punkty zbiegają się w (0, -5, 0)
+    bottom_color = colors[0][0]
+    top_color = colors[N // 2][0]
+
     for j in range(N):
-        colors[0][j] = colors[0][0]
-        colors[N - 1][j] = colors[0][0]
+        colors[0][j] = bottom_color
+        colors[N - 1][j] = bottom_color
+        colors[N // 2][j] = top_color
 
 def startup(window):
     width, height = glfwGetFramebufferSize(window)
@@ -92,7 +95,7 @@ def draw_egg_triangle_strip():
 def render(time):
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glLoadIdentity()
-    glShadeModel(GL_FLAT)
+    # glShadeModel(GL_FLAT)
 
     axes()
     spin(time * 180.0 / math.pi)
