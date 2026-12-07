@@ -30,8 +30,9 @@ def calculate_egg_vertices():
 
             tab[i][j] = [x, y, z]
 
-def startup():
-    update_viewport(None, 400, 400)
+def startup(window):
+    width, height = glfwGetFramebufferSize(window)
+    update_viewport(window, width, height)
     glClearColor(0.0, 0.0, 0.0, 1.0)
     glEnable(GL_DEPTH_TEST)
     calculate_egg_vertices()
@@ -126,7 +127,7 @@ def main():
     glfwSetFramebufferSizeCallback(window, update_viewport)
     glfwSwapInterval(1)
 
-    startup()
+    startup(window)
     while not glfwWindowShouldClose(window):
         render(glfwGetTime())
         glfwSwapBuffers(window)
