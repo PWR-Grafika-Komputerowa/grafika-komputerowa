@@ -18,6 +18,9 @@ left_mouse_button_pressed = 0
 mouse_x_pos_old = 0
 delta_x = 0
 
+show_face = [True, True, True, True, True]
+draw_object = None
+
 mat_ambient = [1.0, 1.0, 1.0, 1.0]
 mat_diffuse = [1.0, 1.0, 1.0, 1.0]
 mat_specular = [1.0, 1.0, 1.0, 1.0]
@@ -62,7 +65,7 @@ def startup():
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
 
-    image = Image.open("tekstura.tga")
+    image = Image.open("kalejdoskop.tga")
 
     glTexImage2D(
         GL_TEXTURE_2D, 0, 3, image.size[0], image.size[1], 0,
@@ -88,6 +91,12 @@ def render(time):
 
     glRotatef(theta, 0.0, 1.0, 0.0)
 
+    draw_object()
+
+    glFlush()
+
+
+def draw_triangle():
     glBegin(GL_TRIANGLES)
     glTexCoord2f(0.0, 0.0)
     glVertex3f(-5.0, -5.0, 0.0)
@@ -97,8 +106,67 @@ def render(time):
     glVertex3f(0.0, 5.0, 0.0)
     glEnd()
 
-    glFlush()
+def draw_rectangle(z= 0.0):
+    glBegin(GL_QUADS)
+    if z >= 0:
+        glTexCoord2f(0.0, 0.0)
+        glVertex3f(-4.0, -4.0, z)
+        glTexCoord2f(1.0, 0.0)
+        glVertex3f(4.0, -4.0, z)
+        glTexCoord2f(1.0, 1.0)
+        glVertex3f(4.0, 4.0, z)
+        glTexCoord2f(0.0, 1.0)
+        glVertex3f(-4.0, 4.0, z)
+    else:
+        glTexCoord2f(0.0, 0.0)
+        glVertex3f(-4.0, -4.0, z)
+        glTexCoord2f(0.0, 1.0)
+        glVertex3f(-4.0, 4.0, z)
+        glTexCoord2f(1.0, 1.0)
+        glVertex3f(4.0, 4.0, z)
+        glTexCoord2f(1.0, 0.0)
+        glVertex3f(4.0, -4.0, z)
+    glEnd()
 
+def draw_pyramid():
+    glBegin(GL_TRIANGLES)
+
+    if show_face[0]:
+        glTexCoord2f(1.0, 1.0)
+        glVertex3f(4.0, 4.0, -4.0)
+        glTexCoord2f(0.0, 1.0)
+        glVertex3f(-4.0, 4.0, -4.0)
+        glTexCoord2f(0.5, 0.5)
+        glVertex3f(0.0, 0.0, 4.0)
+    
+    if show_face[1]:
+        glTexCoord2f(1.0, 0.0)
+        glVertex3f(4.0, -4.0, -4.0)
+        glTexCoord2f(1.0, 1.0)
+        glVertex3f(4.0, 4.0, -4.0)
+        glTexCoord2f(0.5, 0.5)
+        glVertex3f(0.0, 0.0, 4.0)
+
+    if show_face[2]:
+        glTexCoord2f(0.0, 0.0)
+        glVertex3f(-4.0, -4.0, -4.0)
+        glTexCoord2f(1.0, 0.0)
+        glVertex3f(4.0, -4.0, -4.0)
+        glTexCoord2f(0.5, 0.5)
+        glVertex3f(0.0, 0.0, 4.0)
+
+    if show_face[3]:
+        glTexCoord2f(0.0, 1.0)
+        glVertex3f(-4.0, 4.0, -4.0)
+        glTexCoord2f(0.0, 0.0)
+        glVertex3f(-4.0, -4.0, -4.0)
+        glTexCoord2f(0.5, 0.5)
+        glVertex3f(0.0, 0.0, 4.0)
+
+    glEnd()
+
+    if show_face[4]:
+        draw_rectangle(-4.0)
 
 def update_viewport(window, width, height):
     global pix2angle
@@ -122,6 +190,9 @@ def keyboard_key_callback(window, key, scancode, action, mods):
     if key == GLFW_KEY_ESCAPE and action == GLFW_PRESS:
         glfwSetWindowShouldClose(window, GLFW_TRUE)
 
+    if action == GLFW_PRESS and GLFW_KEY_1 <= key <= GLFW_KEY_5:
+        show_face[key - GLFW_KEY_1] = not show_face[key - GLFW_KEY_1]
+
 
 def mouse_motion_callback(window, x_pos, y_pos):
     global delta_x
@@ -141,6 +212,22 @@ def mouse_button_callback(window, button, action, mods):
 
 
 def main():
+    global draw_object
+
+    objects = {
+        "triangle": draw_triangle,
+        "square": draw_rectangle,
+        "pyramid": draw_pyramid,
+    }
+
+    if len(sys.argv) < 2 or sys.argv[1] not in objects:
+        print("Uzycie: python3 lab6.py <triangle>")
+        print("        python3 lab6.py <square>")
+        print("        python3 lab6.py <pyramid>")
+        sys.exit(1)
+
+    draw_object = objects[sys.argv[1]]
+
     if not glfwInit():
         sys.exit(-1)
 
