@@ -30,18 +30,23 @@ def compile_shaders():
         uniform mat4 V_matrix;
         uniform mat4 P_matrix;
 
+        out vec4 vertex_color;
+
         void main(void) {
             gl_Position = P_matrix * V_matrix * M_matrix * position;
+            vertex_color = vec4(0.2, 0.9, 0.1, 1.0);
         }
     """
 
     fragment_shader_source = """
         #version 330 core
 
+        in vec4 vertex_color;
+
         out vec4 color;
 
         void main(void) {
-            color = vec4(0.7, 0.7, 0.7, 1.0);
+            color = vertex_color;
         }
     """
 
@@ -79,7 +84,7 @@ def compile_shaders():
     return program
 
 
-def startup():
+def startup(window):
     global rendering_program
     global vertex_array_object
     global vertex_buffer
@@ -89,7 +94,8 @@ def startup():
         glGetString(GL_SHADING_LANGUAGE_VERSION).decode('UTF-8').split()[0]
     ))
 
-    update_viewport(None, 400, 400)
+    width, height = glfwGetFramebufferSize(window)
+    update_viewport(window, width, height)
     glEnable(GL_DEPTH_TEST)
 
     rendering_program = compile_shaders()
@@ -216,8 +222,7 @@ def main():
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE)
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3)
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3)
-    # Poniższą linijkę odkomentować w przypadku pracy w systemie macOS!
-    # glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE)
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE)
 
     window = glfwCreateWindow(400, 400, __file__, None, None)
     if not window:
@@ -229,7 +234,7 @@ def main():
     glfwSetKeyCallback(window, keyboard_key_callback)
     glfwSwapInterval(1)
 
-    startup()
+    startup(window)
     while not glfwWindowShouldClose(window):
         render(glfwGetTime())
         glfwSwapBuffers(window)
