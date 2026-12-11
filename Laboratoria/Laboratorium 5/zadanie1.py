@@ -26,13 +26,19 @@ light_diffuse = [0.8, 0.8, 0.0, 1.0]
 light_specular = [1.0, 1.0, 1.0, 1.0]
 light_position = [0.0, 0.0, 10.0, 1.0]
 
+light1_ambient = [0.0, 0.0, 0.1, 1.0]
+light1_diffuse = [0.0, 0.0, 0.8, 1.0]
+light1_specular = [1.0, 1.0, 1.0, 1.0]
+light1_position = [10.0, 0.0, 0.0, 1.0]
+
 att_constant = 1.0
 att_linear = 0.05
 att_quadratic = 0.001
 
 
-def startup():
-    update_viewport(None, 400, 400)
+def startup(window):
+    width, height = glfwGetFramebufferSize(window)
+    update_viewport(window, width, height)
     glClearColor(0.0, 0.0, 0.0, 1.0)
     glEnable(GL_DEPTH_TEST)
 
@@ -50,9 +56,19 @@ def startup():
     glLightf(GL_LIGHT0, GL_LINEAR_ATTENUATION, att_linear)
     glLightf(GL_LIGHT0, GL_QUADRATIC_ATTENUATION, att_quadratic)
 
+    glLightfv(GL_LIGHT1, GL_AMBIENT, light1_ambient)
+    glLightfv(GL_LIGHT1, GL_DIFFUSE, light1_diffuse)
+    glLightfv(GL_LIGHT1, GL_SPECULAR, light1_specular)
+    glLightfv(GL_LIGHT1, GL_POSITION, light1_position)
+
+    glLightf(GL_LIGHT1, GL_CONSTANT_ATTENUATION, att_constant)
+    glLightf(GL_LIGHT1, GL_LINEAR_ATTENUATION, att_linear)
+    glLightf(GL_LIGHT1, GL_QUADRATIC_ATTENUATION, att_quadratic)
+
     glShadeModel(GL_SMOOTH)
     glEnable(GL_LIGHTING)
     glEnable(GL_LIGHT0)
+    glEnable(GL_LIGHT1)
 
 
 def shutdown():
@@ -61,6 +77,7 @@ def shutdown():
 
 def render(time):
     global theta
+    global delta_x
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glLoadIdentity()
@@ -77,6 +94,8 @@ def render(time):
     gluQuadricDrawStyle(quadric, GLU_FILL)
     gluSphere(quadric, 3.0, 10, 10)
     gluDeleteQuadric(quadric)
+
+    delta_x = 0
 
     glFlush()
 
@@ -137,7 +156,7 @@ def main():
     glfwSetMouseButtonCallback(window, mouse_button_callback)
     glfwSwapInterval(1)
 
-    startup()
+    startup(window)
     while not glfwWindowShouldClose(window):
         render(glfwGetTime())
         glfwSwapBuffers(window)
